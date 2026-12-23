@@ -77,12 +77,25 @@ button[disabled]{opacity:.6;cursor:wait}
     if(!r||!r.ok) throw new Error('code');
     return r;
   }
+  /* Startseite vollständig durch die entschlüsselte Seite ersetzen. Bewusst ohne document.write:
+     manche Umgebungen leeren das Dokument dabei nicht, dann bliebe die Code-Eingabe samt Stil stehen. */
+  function swap(html){
+    var doc=new DOMParser().parseFromString(html,'text/html');
+    document.head.querySelectorAll('style,link[rel=stylesheet],title').forEach(function(n){ n.remove(); });
+    doc.head.querySelectorAll('style,link,title').forEach(function(n){ document.head.appendChild(document.importNode(n,true)); });
+    document.body.textContent='';
+    [].slice.call(doc.body.childNodes).forEach(function(n){
+      if(n.nodeName==='SCRIPT'){ var x=document.createElement('script'); x.textContent=n.textContent; document.body.appendChild(x); }
+      else document.body.appendChild(document.importNode(n,true));
+    });
+    window.scrollTo(0,0);
+  }
   function show(html,acc){
     try{
       localStorage.setItem(KEY,JSON.stringify(acc));
       localStorage.setItem('hp_gast',JSON.stringify({code:acc.code,anrede:acc.anrede,namen:acc.namen,personen:acc.personen}));
     }catch(e){}
-    document.open(); document.write(html); document.close();
+    swap(html);
   }
   async function openWith(code){
     var r=await check(code);
